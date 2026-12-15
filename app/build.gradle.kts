@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "com.codingku.editor"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.codingku.editor"
