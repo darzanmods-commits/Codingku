@@ -52,6 +52,19 @@ class AiAssistantViewModel(app: Application) : AndroidViewModel(app) {
             val key = prefs.aiApiKey.first()
             val base = prefs.aiBaseUrl.first()
             val model = prefs.aiModel.first()
+            if (key.isBlank() || base.isBlank() || model.isBlank()) {
+                _uiState.value = _uiState.value.copy(
+                    isLoading = false,
+                    messages = _uiState.value.messages.map {
+                        if (it.id == assistantId) it.copy(
+                            content = "AI belum dikonfigurasi. Isi API key, base URL, dan model di Settings terlebih dahulu.",
+                            isStreaming = false,
+                            error = true
+                        ) else it
+                    }
+                )
+                return@launch
+            }
 
             val chatHistory = history
                 .filter { it.id != assistantId }

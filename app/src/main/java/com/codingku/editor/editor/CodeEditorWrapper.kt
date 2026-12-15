@@ -36,13 +36,17 @@ fun CodeEditorHost(
     language: LanguageDef,
     fontSizeSp: Int,
     darkTheme: Boolean,
+    wordWrap: Boolean,
+    showLineNumbers: Boolean,
     onTextChanged: (String) -> Unit,
     onReady: (CodeEditorController) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val onTextChangedRef = remember { mutableStateOf(onTextChanged) }
     onTextChangedRef.value = onTextChanged
-    val settings = remember(filePath) { mutableListOf(fontSizeSp, if (darkTheme) 1 else 0, language.id) }
+    val settings = remember(filePath) {
+        mutableListOf(fontSizeSp, if (darkTheme) 1 else 0, language.id, if (wordWrap) 1 else 0, if (showLineNumbers) 1 else 0)
+    }
 
     key(filePath) {
         AndroidView(
@@ -52,12 +56,15 @@ fun CodeEditorHost(
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, fontSizeSp.toFloat())
                     setLanguage(language)
                     setDarkTheme(darkTheme)
+                    setWordWrap(wordWrap)
+                    setShowLineNumbers(showLineNumbers)
                     setText(initialContent)
                     setOnContentChanged { onTextChangedRef.value(it) }
                     onReady(CodeEditorController(this))
                 }
             },
             update = { editor ->
+                if (editor.text?.toString() != initialContent) editor.replaceFromAssistant(initialContent)
                 if (settings[0] != fontSizeSp) {
                     editor.setTextSize(TypedValue.COMPLEX_UNIT_SP, fontSizeSp.toFloat())
                     settings[0] = fontSizeSp
@@ -70,6 +77,16 @@ fun CodeEditorHost(
                 if (settings[2] != language.id) {
                     editor.setLanguage(language)
                     settings[2] = language.id
+                }
+                val wrapKey = if (wordWrap) 1 else 0
+                if (settings[3] != wrapKey) {
+                    editor.setWordWrap(wordWrap)
+                    settings[3] = wrapKey
+                }
+                val lineNumbersKey = if (showLineNumbers) 1 else 0
+                if (settings[4] != lineNumbersKey) {
+                    editor.setShowLineNumbers(showLineNumbers)
+                    settings[4] = lineNumbersKey
                 }
             }
         )
@@ -96,12 +113,17 @@ class CodeEditorView(context: Context) : EditText(context) {
     private val activeLinePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var language: LanguageDef = Languages.fromFileName("txt")
     private var darkTheme = true
+    private var showLineNumbers = true
     private var internalEdit = false
     private var onContentChanged: ((String) -> Unit)? = null
     private val undoHistory = ArrayDeque<String>()
     private val redoHistory = ArrayDeque<String>()
     private var lastSnapshot = ""
     private var applyingHistory = false
+    private var lastChangeStart = 0
+    private var lastChangeEnd = 0
+    private var lastChangeCount = 0
+    private var applyingAutoIndent = false
 
     init {
         setTextColor(Color.rgb(201, 209, 217))
@@ -117,12 +139,44 @@ class CodeEditorView(context: Context) : EditText(context) {
         isVerticalScrollBarEnabled = true
         isHorizontalScrollBarEnabled = true
         setHorizontallyScrolling(true)
+        isFocusable = true
+        isFocusableInTouchMode = true
         includeFontPadding = false
+        setOnClickListener {
+            requestFocus()
+            post { (context.getSystemService(Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)
+                ?.showSoftInput(this, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT) }
+        }
 
         addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {
+                lastChangeStart = start
+                lastChangeCount = after
+            }
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                lastChangeEnd = start + count
+                lastChangeCount = count
+            }
             override fun afterTextChanged(editable: Editable?) {
+                if (!internalEdit && !applyingAutoIndent && lastChangeCount == 1 &&
+                    lastChangeStart in 0 until (editable?.length ?: 0) && editable?.get(lastChangeStart) == '\n'
+                ) {
+                    val source = editable.toString()
+                    val lineStart = source.lastIndexOf('\n', lastChangeStart - 1) + 1
+                    val preceding = source.substring(lineStart, lastChangeStart)
+                    val baseIndent = preceding.takeWhile { it == ' ' || it == '\t' }
+                    val lastVisible = preceding.trimEnd().lastOrNull()
+                    val extraIndent = if (lastVisible == '{' || lastVisible == '[' || lastVisible == '(') "    " else ""
+                    val indent = baseIndent + extraIndent
+                    if (indent.isNotEmpty()) {
+                        applyingAutoIndent = true
+                        internalEdit = true
+                        editable.insert(lastChangeStart + 1, indent)
+                        internalEdit = false
+                        applyingAutoIndent = false
+                        lastChangeEnd += indent.length
+                    }
+                }
                 val current = editable?.toString().orEmpty()
                 if (!internalEdit) {
                     if (!applyingHistory && current != lastSnapshot) {
@@ -133,7 +187,7 @@ class CodeEditorView(context: Context) : EditText(context) {
                     lastSnapshot = current
                     onContentChanged?.invoke(current)
                 }
-                applySyntaxColors(editable)
+                applySyntaxColors(editable, lastChangeStart, lastChangeEnd)
                 invalidate()
             }
         })
@@ -159,6 +213,17 @@ class CodeEditorView(context: Context) : EditText(context) {
         invalidate()
     }
 
+    fun setWordWrap(enabled: Boolean) {
+        setHorizontallyScrolling(!enabled)
+        invalidate()
+    }
+
+    fun setShowLineNumbers(enabled: Boolean) {
+        showLineNumbers = enabled
+        setPadding(if (enabled) gutterWidth + dp(10f) else dp(10f), dp(8f), dp(12f), dp(8f))
+        invalidate()
+    }
+
     fun setDarkTheme(dark: Boolean) {
         darkTheme = dark
         val background = if (dark) Color.rgb(14, 17, 23) else Color.rgb(252, 252, 253)
@@ -175,25 +240,27 @@ class CodeEditorView(context: Context) : EditText(context) {
     override fun onDraw(canvas: Canvas) {
         val save = canvas.save()
         canvas.translate(0f, -scrollY.toFloat())
-        canvas.drawRect(0f, scrollY.toFloat(), gutterWidth.toFloat(),
-            (scrollY + height).toFloat(), gutterPaint)
-        val layout = layout
-        if (layout != null) {
-            val activeLine = try { layout.getLineForOffset(selectionStart.coerceAtLeast(0)) } catch (_: Exception) { -1 }
-            val first = layout.getLineForVertical(scrollY)
-            val last = layout.getLineForVertical(scrollY + height).coerceAtMost(layout.lineCount - 1)
-            for (line in first..last) {
-                val top = layout.getLineTop(line).toFloat()
-                val bottom = layout.getLineBottom(line).toFloat()
-                if (line == activeLine) {
-                    canvas.drawRect(gutterWidth.toFloat(), top, width.toFloat() + scrollX, bottom, activeLinePaint)
+        if (showLineNumbers) {
+            canvas.drawRect(0f, scrollY.toFloat(), gutterWidth.toFloat(),
+                (scrollY + height).toFloat(), gutterPaint)
+            val textLayout = layout
+            if (textLayout != null) {
+                val activeLine = try { textLayout.getLineForOffset(selectionStart.coerceAtLeast(0)) } catch (_: Exception) { -1 }
+                val first = textLayout.getLineForVertical(scrollY)
+                val last = textLayout.getLineForVertical(scrollY + height).coerceAtMost(textLayout.lineCount - 1)
+                for (line in first..last) {
+                    val top = textLayout.getLineTop(line).toFloat()
+                    val bottom = textLayout.getLineBottom(line).toFloat()
+                    if (line == activeLine) {
+                        canvas.drawRect(gutterWidth.toFloat(), top, width.toFloat() + scrollX, bottom, activeLinePaint)
+                    }
+                    numberPaint.color = if (line == activeLine) {
+                        if (darkTheme) Color.LTGRAY else Color.DKGRAY
+                    } else if (darkTheme) Color.rgb(90, 99, 115) else Color.rgb(150, 157, 165)
+                    canvas.drawText((line + 1).toString(), gutterWidth - dp(8f).toFloat(),
+                        top + (bottom - top - numberPaint.ascent() - numberPaint.descent()) / 2f,
+                        numberPaint)
                 }
-                numberPaint.color = if (line == activeLine) {
-                    if (darkTheme) Color.LTGRAY else Color.DKGRAY
-                } else if (darkTheme) Color.rgb(90, 99, 115) else Color.rgb(150, 157, 165)
-                canvas.drawText((line + 1).toString(), gutterWidth - dp(8f).toFloat(),
-                    top + (bottom - top - numberPaint.ascent() - numberPaint.descent()) / 2f,
-                    numberPaint)
             }
         }
         canvas.restoreToCount(save)
@@ -210,6 +277,15 @@ class CodeEditorView(context: Context) : EditText(context) {
         if (redoHistory.isEmpty()) return
         undoHistory.addLast(text?.toString().orEmpty())
         restoreText(redoHistory.removeLast())
+    }
+
+    fun replaceFromAssistant(value: String) {
+        val current = text?.toString().orEmpty()
+        if (current == value) return
+        undoHistory.addLast(current)
+        while (undoHistory.size > 100) undoHistory.removeFirst()
+        redoHistory.clear()
+        restoreText(value)
     }
 
     private fun restoreText(value: String) {
@@ -240,26 +316,45 @@ class CodeEditorView(context: Context) : EditText(context) {
         }
     }
 
-    private fun applySyntaxColors(editable: Editable?) {
+    private fun applySyntaxColors(
+        editable: Editable?,
+        changedFrom: Int = 0,
+        changedTo: Int = editable?.length ?: 0
+    ) {
         if (editable == null) return
         internalEdit = true
-        val spans = editable.getSpans(0, editable.length, ForegroundColorSpan::class.java)
-        spans.forEach { editable.removeSpan(it) }
-        val source = editable.toString()
-        var offset = 0
-        source.split('\n').forEach { line ->
-            val tokens = SyntaxHighlighter.tokenize(line, language)
-            tokens.forEachIndexed { index, token ->
-                val localStart = token.offset.coerceIn(0, line.length)
-                val localEnd = (tokens.getOrNull(index + 1)?.offset ?: line.length).coerceIn(localStart, line.length)
-                if (localEnd > localStart) {
-                    editable.setSpan(ForegroundColorSpan(colorFor(token.type)), offset + localStart,
-                        offset + localEnd, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+        try {
+            val source = editable.toString()
+            val startProbe = changedFrom.coerceIn(0, source.length)
+            val endProbe = changedTo.coerceIn(startProbe, source.length)
+            val firstLineStart = source.lastIndexOf('\n', startProbe - 1) + 1
+            val nextLineBreak = source.indexOf('\n', endProbe)
+            val regionEnd = if (nextLineBreak < 0) source.length else nextLineBreak
+
+            editable.getSpans(firstLineStart, regionEnd, ForegroundColorSpan::class.java)
+                .filter { editable.getSpanStart(it) < regionEnd && editable.getSpanEnd(it) > firstLineStart }
+                .forEach { editable.removeSpan(it) }
+
+            var lineStart = firstLineStart
+            while (lineStart <= regionEnd) {
+                val foundLineBreak = source.indexOf('\n', lineStart)
+                val lineEnd = if (foundLineBreak < 0 || foundLineBreak > regionEnd) regionEnd else foundLineBreak
+                val line = source.substring(lineStart, lineEnd)
+                val tokens = SyntaxHighlighter.tokenize(line, language)
+                tokens.forEachIndexed { index, token ->
+                    val localStart = token.offset.coerceIn(0, line.length)
+                    val localEnd = (tokens.getOrNull(index + 1)?.offset ?: line.length).coerceIn(localStart, line.length)
+                    if (localEnd > localStart) {
+                        editable.setSpan(ForegroundColorSpan(colorFor(token.type)), lineStart + localStart,
+                            lineStart + localEnd, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    }
                 }
+                if (lineEnd >= regionEnd) break
+                lineStart = lineEnd + 1
             }
-            offset += line.length + 1
+        } finally {
+            internalEdit = false
         }
-        internalEdit = false
     }
 
     private fun colorFor(type: TokenType): Int = when (type) {

@@ -1,6 +1,13 @@
 package com.codingku.editor
 
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Code
@@ -43,6 +50,7 @@ fun CodingkuApp() {
         val editorVm: EditorViewModel = viewModel()
         val terminalVm: TerminalViewModel = viewModel()
         val aiVm: AiAssistantViewModel = viewModel()
+        val editorState by editorVm.uiState.collectAsState()
 
         var selected by remember { mutableStateOf<Tab>(Tab.Editor) }
         var aiOpen by remember { mutableStateOf(false) }
@@ -55,8 +63,9 @@ fun CodingkuApp() {
             drawerContent = {
                 AiAssistantDrawer(
                     viewModel = aiVm,
-                    contextCode = editorVm.uiState.value.activeFile?.content ?: "",
-                    onClose = { aiOpen = false }
+                    contextCode = editorState.activeFile?.let { "File: ${it.name}\n${it.content}" } ?: "",
+                    onClose = { aiOpen = false },
+                    onApplyCode = { generated -> editorVm.updateActiveContent(generated) }
                 )
             },
             gesturesEnabled = true
@@ -106,10 +115,19 @@ fun CodingkuApp() {
                         .padding(padding),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    when (selected) {
-                        Tab.Home -> HomeScreen(homeVm, editorVm) { selected = Tab.Editor }
-                        Tab.Editor -> EditorScreen(editorVm, settings)
-                        Tab.Terminal -> TerminalScreen(terminalVm)
+                    AnimatedContent(
+                        targetState = selected,
+                        transitionSpec = {
+                            (fadeIn(tween(180)) + slideInHorizontally(tween(180)) { it / 18 }) togetherWith
+                                (fadeOut(tween(130)) + slideOutHorizontally(tween(130)) { -it / 18 })
+                        },
+                        label = "main-tab-transition"
+                    ) { tab ->
+                        when (tab) {
+                            Tab.Home -> HomeScreen(homeVm, editorVm) { selected = Tab.Editor }
+                            Tab.Editor -> EditorScreen(editorVm, settings)
+                            Tab.Terminal -> TerminalScreen(terminalVm)
+                        }
                     }
                 }
                 if (showSettings) {

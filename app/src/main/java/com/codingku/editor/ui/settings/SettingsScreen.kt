@@ -76,7 +76,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                     value = aiApiKey,
                     onValueChange = vm::setAiApiKey,
                     label = { Text("API Key") },
-                    placeholder = { Text(ModelDefaults.API_KEY) },
+                    placeholder = { Text("Paste your provider API key") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -86,7 +86,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                     value = aiBaseUrl,
                     onValueChange = vm::setAiBaseUrl,
                     label = { Text("Base URL") },
-                    placeholder = { Text(ModelDefaults.BASE_URL) },
+                    placeholder = { Text("https://api.example.com/v1") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -96,14 +96,14 @@ fun SettingsScreen(onBack: () -> Unit) {
                     value = aiModel,
                     onValueChange = vm::setAiModel,
                     label = { Text("Model") },
-                    placeholder = { Text(ModelDefaults.MODEL) },
+                    placeholder = { Text("provider/model-name") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
             item {
                 Text(
-                    "Leave AI fields blank to use built-in defaults.",
+                    "AI is disabled until you enter an API key, base URL, and model. These values are stored only on this device.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

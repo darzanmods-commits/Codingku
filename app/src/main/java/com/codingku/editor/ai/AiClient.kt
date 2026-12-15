@@ -52,7 +52,11 @@ class AiClient {
                 )
             }
 
-            val url = "$baseUrl/chat/completions"
+            val normalizedBaseUrl = baseUrl.trim().trimEnd('/')
+            require(normalizedBaseUrl.startsWith("https://") || normalizedBaseUrl.startsWith("http://")) {
+                "Base URL must start with https:// or http://"
+            }
+            val url = "$normalizedBaseUrl/chat/completions"
             val mediaType = "application/json".toMediaType()
             val request = Request.Builder()
                 .url(url)

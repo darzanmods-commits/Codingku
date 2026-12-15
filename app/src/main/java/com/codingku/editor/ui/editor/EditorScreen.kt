@@ -36,6 +36,8 @@ fun EditorScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     val fontSize by settings.fontSize.collectAsState()
+    val wordWrap by settings.wordWrap.collectAsState()
+    val showLineNumbers by settings.showLineNumbers.collectAsState()
     val themeMode by settings.themeMode.collectAsState()
     val runEndpoint by settings.runEndpoint.collectAsState()
     val darkTheme = remember(themeMode) { themeMode != "light" }
@@ -109,6 +111,8 @@ fun EditorScreen(
                     language = active.language,
                     fontSizeSp = fontSize,
                     darkTheme = darkTheme,
+                    wordWrap = wordWrap,
+                    showLineNumbers = showLineNumbers,
                     onTextChanged = { viewModel.updateActiveContent(it) },
                     onReady = { controller = it },
                     modifier = Modifier.fillMaxSize()

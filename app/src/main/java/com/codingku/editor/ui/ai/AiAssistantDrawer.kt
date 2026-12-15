@@ -27,7 +27,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 fun AiAssistantDrawer(
     viewModel: AiAssistantViewModel,
     contextCode: String,
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    onApplyCode: (String) -> Unit = {}
 ) {
     val state by viewModel.uiState.collectAsState()
     var input by remember { mutableStateOf("") }
@@ -75,7 +76,7 @@ fun AiAssistantDrawer(
                     }
                 }
                 items(state.messages, key = { it.id }) { msg ->
-                    ChatBubble(msg)
+                    ChatBubble(msg, onApplyCode = onApplyCode)
                 }
             }
 
@@ -115,7 +116,7 @@ fun AiAssistantDrawer(
 }
 
 @Composable
-private fun ChatBubble(msg: ChatUiMessage) {
+private fun ChatBubble(msg: ChatUiMessage, onApplyCode: (String) -> Unit) {
     val isUser = msg.role == "user"
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -138,10 +139,24 @@ private fun ChatBubble(msg: ChatUiMessage) {
                 fontFamily = if (msg.role == "assistant") FontFamily.Default else FontFamily.Default,
                 style = MaterialTheme.typography.bodyMedium
             )
+            if (contextCode.isNotBlank() && msg.role == "assistant" && !msg.isStreaming && !msg.error) {
+                val code = extractFirstCodeBlock(msg.content)
+                if (code != null) {
+                    Spacer(Modifier.height(8.dp))
+                    FilledTonalButton(onClick = { onApplyCode(code) }) {
+                        Text("Apply code to open file")
+                    }
+                }
+            }
             if (msg.error) {
                 Spacer(Modifier.height(4.dp))
-                Text("Check Settings ▸ AI for a valid API key / model.", color = Color(0xFFFF7B72), style = MaterialTheme.typography.labelSmall)
+                Text("Check Settings ▸ AI for a valid API key, base URL, and model.", color = Color(0xFFFF7B72), style = MaterialTheme.typography.labelSmall)
             }
         }
     }
+}
+
+private fun extractFirstCodeBlock(message: String): String? {
+    val match = Regex("```[^\\n]*\\n([\\s\\S]*?)```").find(message) ?: return null
+    return match.groupValues[1].trimEnd().takeIf { it.isNotBlank() }
 }
