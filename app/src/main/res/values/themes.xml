@@ -1,0 +1,10 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Base application theme for the activity host (Compose draws its own UI). -->
+    <style name="Theme.Codingku" parent="android:Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">@color/codingku_primary_dark</item>
+        <item name="android:navigationBarColor">@color/background_dark</item>
+        <item name="android:colorBackground">@color/background_dark</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowFullscreen">false</item>
+    </style>
+</resources>
