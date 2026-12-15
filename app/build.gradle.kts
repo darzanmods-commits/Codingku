@@ -1,6 +1,7 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 android {
@@ -42,11 +43,6 @@ android {
 
     buildFeatures {
         compose = true
-    }
-
-    composeOptions {
-        // Kotlin 1.9.24 -> Compose compiler 1.5.14
-        kotlinCompilerExtensionVersion = "1.5.14"
     }
 
     packaging {
