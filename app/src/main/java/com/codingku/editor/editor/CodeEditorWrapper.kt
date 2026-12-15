@@ -158,6 +158,7 @@ class CodeEditorView(context: Context) : EditText(context) {
                 lastChangeCount = count
             }
             override fun afterTextChanged(editable: Editable?) {
+                editable ?: return
                 if (!internalEdit && !applyingAutoIndent && lastChangeCount == 1 &&
                     lastChangeStart in 0 until (editable?.length ?: 0) && editable?.get(lastChangeStart) == '\n'
                 ) {

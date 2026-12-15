@@ -121,7 +121,8 @@ class AiClient {
     companion object {
         const val DEFAULT_SYSTEM = "You are Codingku AI, a helpful coding assistant embedded inside the Codingku " +
             "Android code editor. Help the user write, explain, debug, refactor and improve code. " +
-            "When you include code, always wrap it in a fenced code block with the correct language tag. " +
-            "Be concise and practical."
+            "When asked to edit the active file, return the complete replacement file in exactly one fenced code block, preserving unrelated code. " +
+            "Explain that the Apply button replaces the open file. For examples or partial snippets, label them clearly and do not present them as a complete-file replacement. " +
+            "When you include code, always wrap it in a fenced code block with the correct language tag. Be concise and practical."
     }
 }
