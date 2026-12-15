@@ -52,9 +52,9 @@ fun EditorScreen(
     Scaffold(
         topBar = {
             if (active != null) {
-                SmallTopAppBar(
+                TopAppBar(
                     title = { Text(active.name, maxLines = 1) },
-                    colors = TopAppBarDefaults.smallTopAppBarColors(
+                    colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = MaterialTheme.colorScheme.surface,
                         titleContentColor = MaterialTheme.colorScheme.onSurface
                     ),
@@ -125,9 +125,9 @@ fun EditorScreen(
             text = {
                 AndroidView(
                     factory = { ctx ->
-                        WebView(ctx).apply {
-                            settings.javaScriptEnabled = true
-                            settings.domStorageEnabled = true
+                        WebView(ctx).also { webView ->
+                            webView.settings.setJavaScriptEnabled(true)
+                            webView.settings.setDomStorageEnabled(true)
                         }
                     },
                     update = { it.loadDataWithBaseURL(null, html, "text/html", "utf-8", null) },

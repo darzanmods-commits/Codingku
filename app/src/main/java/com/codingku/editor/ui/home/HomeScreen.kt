@@ -69,7 +69,7 @@ fun HomeScreen(
                         text = state.currentDir.absolutePath,
                         style = MaterialTheme.typography.labelSmall,
                         maxLines = 1,
-                        overflow = TextOverflow.MiddleEllipsis,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -87,7 +87,6 @@ fun HomeScreen(
                             onOpen = {
                                 if (item.isDirectory) viewModel.openDir(item.file)
                                 else {
-                                    viewModel.openFile(item.file)
                                     editorVm.openFile(item.file)
                                     onOpenEditor()
                                 }

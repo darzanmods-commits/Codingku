@@ -30,9 +30,9 @@ fun TerminalScreen(viewModel: TerminalViewModel) {
 
     Scaffold(
         topBar = {
-            SmallTopAppBar(
+            TopAppBar(
                 title = { Text("Terminal", color = Color.White) },
-                colors = TopAppBarDefaults.smallTopAppBarColors(containerColor = Color(0xFF0E1117)),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF0E1117)),
                 actions = {
                     IconButton(onClick = { viewModel.clear() }) {
                         Icon(Icons.Filled.DeleteSweep, contentDescription = "Clear", tint = Color.White)
