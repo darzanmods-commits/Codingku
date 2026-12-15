@@ -19,7 +19,6 @@ import io.github.rosemoe.sora.text.Content
 import io.github.rosemoe.sora.text.ContentReference
 import io.github.rosemoe.sora.text.TextRange
 import io.github.rosemoe.sora.widget.CodeEditor
-import io.github.rosemoe.sora.widget.SymbolPair
 import io.github.rosemoe.sora.widget.SymbolPairMatch
 
 /**
@@ -79,12 +78,12 @@ class CodeLanguage(private val lang: LanguageDef) : Language {
 
         private fun buildSymbolPairs(): SymbolPairMatch {
             val sp = SymbolPairMatch()
-            sp.putPair('(', SymbolPair("(", ")"))
-            sp.putPair('[', SymbolPair("[", "]"))
-            sp.putPair('{', SymbolPair("{", "}"))
-            sp.putPair('"', SymbolPair("\"", "\""))
-            sp.putPair('\'', SymbolPair("'", "'"))
-            sp.putPair('<', SymbolPair("<", ">"))
+            sp.putPair('(', SymbolPairMatch.SymbolPair("(", ")"))
+            sp.putPair('[', SymbolPairMatch.SymbolPair("[", "]"))
+            sp.putPair('{', SymbolPairMatch.SymbolPair("{", "}"))
+            sp.putPair('"', SymbolPairMatch.SymbolPair("\"", "\""))
+            sp.putPair('\'', SymbolPairMatch.SymbolPair("'", "'"))
+            sp.putPair('<', SymbolPairMatch.SymbolPair("<", ">"))
             return sp
         }
     }
