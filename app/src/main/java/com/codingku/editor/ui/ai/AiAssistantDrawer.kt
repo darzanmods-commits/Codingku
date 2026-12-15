@@ -76,7 +76,7 @@ fun AiAssistantDrawer(
                     }
                 }
                 items(state.messages, key = { it.id }) { msg ->
-                    ChatBubble(msg, onApplyCode = onApplyCode)
+                    ChatBubble(msg, canApplyCode = contextCode.isNotBlank(), onApplyCode = onApplyCode)
                 }
             }
 
@@ -116,7 +116,7 @@ fun AiAssistantDrawer(
 }
 
 @Composable
-private fun ChatBubble(msg: ChatUiMessage, onApplyCode: (String) -> Unit) {
+private fun ChatBubble(msg: ChatUiMessage, canApplyCode: Boolean, onApplyCode: (String) -> Unit) {
     val isUser = msg.role == "user"
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -139,7 +139,7 @@ private fun ChatBubble(msg: ChatUiMessage, onApplyCode: (String) -> Unit) {
                 fontFamily = if (msg.role == "assistant") FontFamily.Default else FontFamily.Default,
                 style = MaterialTheme.typography.bodyMedium
             )
-            if (contextCode.isNotBlank() && msg.role == "assistant" && !msg.isStreaming && !msg.error) {
+            if (canApplyCode && msg.role == "assistant" && !msg.isStreaming && !msg.error) {
                 val code = extractFirstCodeBlock(msg.content)
                 if (code != null) {
                     Spacer(Modifier.height(8.dp))
