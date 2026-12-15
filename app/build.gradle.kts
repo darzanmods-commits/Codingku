@@ -1,12 +1,11 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
-    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 android {
     namespace = "com.codingku.editor"
-    compileSdk = 36
+    compileSdk = 34
 
     defaultConfig {
         applicationId = "com.codingku.editor"
@@ -45,6 +44,10 @@ android {
         compose = true
     }
 
+    composeOptions {
+        kotlinCompilerExtensionVersion = "1.5.14"
+    }
+
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
@@ -81,7 +84,4 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
 
-    // Sora Editor (code editor engine: syntax highlighting, autocomplete, etc.)
-    implementation(platform("io.github.rosemoe:editor-bom:0.24.6"))
-    implementation("io.github.rosemoe:editor")
 }
