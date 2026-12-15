@@ -51,7 +51,7 @@ jobs:
           diagnostics="${diagnostics//'%'/'%25'}"
           diagnostics="${diagnostics//$'\r'/'%0D'}"
           diagnostics="${diagnostics//$'\n'/'%0A'}"
-          echo "::error title=Gradle diagnostics::$diagnostics"
+          echo "::error file=app/build.gradle.kts,line=1,title=Gradle diagnostics::$diagnostics"
 
       - name: Fail job if assembly failed
         if: steps.assemble.outcome == 'failure'
